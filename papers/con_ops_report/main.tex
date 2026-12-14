@@ -1,0 +1,42 @@
+\documentclass[11pt,a4paper]{article}
+
+% Encoding & Typography
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{microtype}
+\usepackage[margin=1in]{geometry}
+
+% Math & Physics
+\usepackage{amsmath, amssymb, amsthm}
+\usepackage{siunitx} % Proper SI units (e.g., \qty{2.4}{\GHz})
+
+% Figures & Tables
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{subcaption}
+
+% Citations & Cross-references
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[colorlinks=true, allcolors=blue]{hyperref}
+\usepackage[nameinlink,noabbrev]{cleveref} % Smart refs: \cref{fig:1} -> "Figure 1"
+
+\title{Your Research Paper Title}
+\author{Your Name \\ \small Department / Institution}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Your concise summary of the problem, method, and key findings.
+\end{abstract}
+
+\input{sections/01_introduction}
+\input{sections/02_methodology}
+\input{sections/03_results}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}
+
