@@ -7,7 +7,7 @@ from scipy.signal import correlate
 
 MAX_PAYLOAD = 255
 
-# Barker codes: aperiodic autocorrelation sidelobes of magnitude <= 1
+# Barker codes, aperiodic autocorrelation sidelobes of magnitude <= 1
 BARKER13 = np.array([1, 1, 1, 1, 1, -1, -1, 1, 1, -1, 1, -1, 1])
 BARKER5 = np.array([1, 1, 1, -1, 1])
 PREAMBLES = {
@@ -20,8 +20,8 @@ PREAMBLES = {
 def set_preamble(name):
     global NPRE, PRE_SYM, PREAMBLE_BITS
     PRE_SYM = PREAMBLES[name].astype(float)
-    PREAMBLE_BITS = (PRE_SYM > 0).astype(np.uint8)
-    NPRE = len(PRE_SYM)
+    PREAMBLE_BITS = (PRE_SYM > 0).astype(np.uint8) # take from array and set -1 1 to 0 1
+    NPRE = len(PRE_SYM) # length in preamble
 
 
 set_preamble("barker13")
