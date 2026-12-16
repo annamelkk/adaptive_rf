@@ -14,7 +14,7 @@ for bit in bits:
 # plot impulses -1 1
 x = np.array([])
 for bit in bits:
-    pulse = np.zeros(sps)
+    pulse = np.zeros(sps) # 1D array with length sps
     pulse[0] = bit*2 - 1 # set first val to -1 or 1
     x = np.concatenate((x, pulse))
 
