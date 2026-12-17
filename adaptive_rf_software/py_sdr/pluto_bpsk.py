@@ -19,7 +19,7 @@ PREAMBLES = {
 
 def set_preamble(name):
     global NPRE, PRE_SYM, PREAMBLE_BITS
-    PRE_SYM = PREAMBLES[name].astype(float)
+    PRE_SYM = PREAMBLES[name].astype(float) # select from barkers
     PREAMBLE_BITS = (PRE_SYM > 0).astype(np.uint8) # take from array and set -1 1 to 0 1
     NPRE = len(PRE_SYM) # length in preamble
 
@@ -148,7 +148,7 @@ def main():
     ap = argparse.ArgumentParser(description="PlutoSDR BPSK transceiver (libiio)")
     ap.add_argument("mode", choices=["tx", "rx", "trx"])
     ap.add_argument("--uri", default="ip:192.168.2.1", help="e.g. ip:192.168.2.1 or usb:1.2.5")
-    ap.add_argument("--fc", type=float, default=1.45e9, help="carrier [Hz]")
+    ap.add_argument("--fc", type=float, default=2.45e9, help="carrier [Hz]")
     ap.add_argument("--fs", type=float, default=1e6, help="sample rate [Hz]")
     ap.add_argument("--sps", type=int, default=8, help="samples per symbol")
     ap.add_argument("--tx-gain", type=float, default=-40, help="TX attenuation, 0 to -89 dB")
