@@ -1,0 +1,20 @@
+# Python environments
+.venv/
+venv/
+pluto_env/
+
+# Build files
+build/
+cmake-build-*/
+
+# Compiled files
+*.o
+*.a
+*.so
+*.elf
+*.bin
+*.hex
+
+# Python cache
+__pycache__/
+*.pyc
