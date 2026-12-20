@@ -8,26 +8,21 @@
 typedef enum {
     MOD_BPSK,
     MOD_QPSK,
-    MOD_QAM
+    MOD_QAM16,
 } modulation_type_t;
 
-typedef struct {
-    modulation_type_t type;
-    unsigned int order;  // BPSK=2, QPSK=4, 16-QAM=16
-} modulation_config_t;
+int           mod_bits_per_symbol(modulation_type_t type);
+float complex mod_map(modulation_type_t type, unsigned int symbol);
+int           mod_demap(modulation_type_t type, float complex rx);
 
 int modulate(
-    const uint8_t *bits,
-    size_t nbits,
-    float complex *symbols,
-    modulation_config_t config
-);
+    const uint8_t *bits, 
+    size_t nbits, 
+    float complex *symbols, modulation_type_t type);
 
 int demodulate(
-    const float complex *symbols,
-    size_t nsymbols,
-    uint8_t *bits,
-    modulation_config_t config
-);
+    const float complex *symbols, 
+    size_t nsymbols, 
+    uint8_t *bits, modulation_type_t type);
 
 #endif
