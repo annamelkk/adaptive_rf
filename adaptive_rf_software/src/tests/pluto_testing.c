@@ -24,6 +24,10 @@ int main(void)
   float complex tx[N], rx[N];
   for (int n = 0; n < N; n++)
     tx[n] = 0.5f * cexpf(I * 2.0f * (float)M_PI * 64.0f * n / N);
+    /* I is imaginary unit deifned in complex.h, makes a complex signal using Euler's formula
+     * fun fact Euler lived in Saint Petersburg for a while
+     * the frequency of the tone will be f = 64/N * f_s
+    */
 
   if (pluto_transmit(p, tx, N) < 0) { fprintf(stderr, "tx failed\n"); return 1; }
 
