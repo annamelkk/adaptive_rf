@@ -4,11 +4,20 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
+#include <stdbool.h>
+#include <math.h>
+#include <complex.h>
 
 // ADALM PLUTO devices
 #define AD9361_PHY_DEV "ad9361-phy"
 #define AD9361_RX_DEV  "cf-ad9361-lpc"
 #define AD9361_TX_DEV  "cf-ad9361-dds-core-lpc"
+
+
+// settings for transmitting and receiving
+#define RX_FULL_SCALE 2048.0f  // turn ADC's int16 into floats
+#define TX_SCALE      16384.0f // turn floats into int16 for DAC
+
 
 struct pluto {
     // main IIO context
@@ -30,6 +39,10 @@ struct pluto {
     // streaming buffers
     struct iio_buffer *rx_buffer;
     struct iio_buffer *tx_buffer;
+
+    // sample buffers
+    size_t rx_samples;
+    size_t tx_samples;
 };
 
 // coonnection and initialization
@@ -58,8 +71,9 @@ int pluto_find_devices(pluto_t *pluto) // find phy and rx steraming device
 
   pluto->phy = iio_context_find_device(pluto->ctx, AD9361_PHY_DEV);
   pluto->rx_device = iio_context_find_device(pluto->ctx, AD9361_RX_DEV);
+  pluto->tx_device = iio_context_find_device(pluto->ctx, AD9361_TX_DEV);
 
-  if (!pluto->phy || !pluto->rx_device)
+  if (!pluto->phy || !pluto->rx_device || !pluto->tx_device)
   {
     fprintf(stderr, "Error, device not found. \n");
     return -1;
@@ -75,8 +89,9 @@ int pluto_set_rx(pluto_t *pluto, const pluto_rx_config_t *config)
   if (!pluto || !pluto->ctx || !config) return -1;
 
   struct iio_channel *phy_rx = iio_device_find_channel(pluto->phy, "voltage0", false); // input
+  struct iio_channel *lo_rx = iio_device_find_channel(pluto->phy, "altvoltage0", true);
 
-  if (!phy_rx) 
+  if (!phy_rx || !lo_rx) 
   {
     // fprintf(stderr, "Error, RX PHY channel not found. \n");
     return -1;
@@ -92,22 +107,27 @@ int pluto_set_rx(pluto_t *pluto, const pluto_rx_config_t *config)
     phy_rx, "gain_control_mode", "manual") < 0) return -1;
   
   if (iio_channel_attr_write_double(
-    phy_rx, "hardwaregain", config->srx_gain_db) < 0) return -1;
+    phy_rx, "hardwaregain", config->gain_db) < 0) return -1;
   
+  if (iio_channel_attr_write_longlong(lo_rx, "frequency", config->lo_hz) < 0) return -1;
+
   pluto->rx_i = iio_device_find_channel(pluto->rx_device, "voltage0", false);
   pluto->rx_q = iio_device_find_channel(pluto->rx_device, "voltage1", false);
-  
+
+  if (!pluto->rx_i || !pluto->rx_q) return -1;
+
+
   return 0;
 }
 
 // configure TX channel
 int pluto_set_tx(pluto_t *pluto, const pluto_tx_config_t *config)
 {
-  if (!pluto || !pluto->ctx) return -1;
+  if (!pluto || !pluto->ctx || !config) return -1;
 
-  struct iio_channel *phy_tx = iio_device_find_channel(pluto->phy, "voltage0", true); // output
-
-  if (!phy_tx)
+  struct iio_channel *phy_tx = iio_device_find_channel(pluto->phy, "voltage0", true); // basebamd data streaming (DAC/ADC), output
+  struct iio_channel *lo_tx = iio_device_find_channel(pluto->phy, "altvoltage1", true); // alternating voltage signals
+    if (!phy_tx || !lo_tx)
   {
     // fprintf(stderr, "Error, TX PHY channel not found. \n");
     return -1;
@@ -120,11 +140,16 @@ int pluto_set_tx(pluto_t *pluto, const pluto_tx_config_t *config)
     phy_tx, "rf_bandwidth", config->bandwidth) < 0) return -1;
 
   if (iio_channel_attr_write_double(
-    phy_tx, "hardwaregain", -config->srx_gain_db) < 0) return -1; // hardwaregain value in libiio is - for TX
+    phy_tx, "hardwaregain", -config->atten_db) < 0) return -1; // hardwaregain value in libiio is - for TX
   
+  if (iio_channel_attr_write_longlong(
+    lo_tx, "frequency", config->lo_hz) < 0) return -1;
+
   pluto->tx_i = iio_device_find_channel(pluto->tx_device, "voltage0", true);
   pluto->tx_q = iio_device_find_channel(pluto->tx_device, "voltage1", true);
-  
+
+  if (!pluto->tx_i || !pluto->tx_q) return -1;
+
   return 0;
 }
 
@@ -148,19 +173,21 @@ int pluto_create_rx_buffer(pluto_t *pluto, size_t samples_count)
     return -1;
   }
 
+  pluto->rx_samples = samples_count;
+
   return 0;
 }
 
 
 // create TX buffer
-int pluto_create_tx_buffer(pluto_t *pluto, size_t samples_count)
+int pluto_create_tx_buffer(pluto_t *pluto, size_t samples_count, bool cyclic)
 {
   if (!pluto || !pluto->tx_device || !pluto->tx_i || !pluto->tx_q) return -1;
 
   iio_channel_enable(pluto->tx_i);
   iio_channel_enable(pluto->tx_q);
 
-  pluto->tx_buffer = iio_device_create_buffer(pluto->tx_device, samples_count, false);
+  pluto->tx_buffer = iio_device_create_buffer(pluto->tx_device, samples_count, cyclic);
 
   if (!pluto->tx_buffer)
   {
@@ -168,16 +195,64 @@ int pluto_create_tx_buffer(pluto_t *pluto, size_t samples_count)
     return -1;
   }
 
+  pluto->tx_samples = samples_count;
+
   return 0;
 }
+
+
+// returns number of samples received, or <0 on error
+int pluto_receive(pluto_t *pluto, float complex *samples, size_t count)
+{
+  if (!pluto || !pluto->rx_buffer || !samples || count != pluto->rx_samples) return -1;
+
+  ssize_t bytes = iio_buffer_refill(pluto->rx_buffer);
+  if (bytes < 0) return (int)bytes;
+
+  const int16_t *raw = iio_buffer_first(pluto->rx_buffer, pluto->rx_i);
+  for (size_t n = 0; n < count; n++)
+    samples[n] = (raw[2*n] + I * raw[2*n + 1]) / RX_FULL_SCALE;
+
+  return (int)count;
+}
+
+// for float to in conversion
+static int16_t clip16(float x)
+{
+  if (x > 32767.0f) return 32767;
+  if (x < -32768.0f) return -32768;
+  return (int16_t)lrintf(x); // round to nearest int
+}
+
+int pluto_transmit(pluto_t *pluto, const float complex *samples, size_t count)
+{
+  if (!pluto || !pluto->tx_buffer || !samples || count != pluto->tx_samples) return -1;
+
+  int16_t *raw = iio_buffer_first(pluto->tx_buffer, pluto->tx_i);
+  for (size_t n= 0; n < count; n++)
+  {
+    // interleaved IQ, Is are even indexes, Qs are odd indexes
+    raw[2*n] = clip16(crealf(samples[n]) * TX_SCALE); // extract real and imaginaey parts
+    raw[2*n +1] = clip16(cimagf(samples[n]) * TX_SCALE);
+  }
+    // send to radio
+    ssize_t push = iio_buffer_push(pluto->tx_buffer);
+    if (push < 0) return (int)push; // push failed, return neg error code
+    return 0;
+}
+
 
 // cleanup
 void pluto_destroy(pluto_t *pluto)
 {
   if (!pluto) return;
 
-  if (pluto->ctx)
-    iio_context_destroy(pluto->ctx);
-
+  if (pluto->tx_buffer) iio_buffer_destroy(pluto->tx_buffer);
+  if (pluto->rx_buffer) iio_buffer_destroy(pluto->rx_buffer);
+  if (pluto->tx_i) iio_channel_disable(pluto->tx_i);
+  if (pluto->tx_q) iio_channel_disable(pluto->tx_q);
+  if (pluto->rx_i) iio_channel_disable(pluto->rx_i);
+  if (pluto->rx_q) iio_channel_disable(pluto->rx_q);
+  if (pluto->ctx)  iio_context_destroy(pluto->ctx);
   free(pluto);
 }
