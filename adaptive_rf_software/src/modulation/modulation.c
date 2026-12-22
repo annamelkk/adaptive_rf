@@ -22,7 +22,6 @@ int mod_bits_per_symbol(modulation_type_t type)
   }
 }
 
-
 float complex mod_map(modulation_type_t type, unsigned int symbol)
 {
   switch (type)
@@ -81,6 +80,8 @@ int modulate(
     size_t nbits, 
     float complex *symbols, modulation_type_t type)
 {
+
+// maybe add a modulation fucntion for each type, will be easier to manage a few specific fucntions than one big function with a switch statement
 
 }
 
