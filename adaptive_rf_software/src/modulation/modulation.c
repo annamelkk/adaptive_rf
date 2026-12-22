@@ -28,14 +28,16 @@ float complex mod_map(modulation_type_t type, unsigned int symbol)
   switch (type)
   {
     case MOD_BPSK:
+    {
       if (symbol == 0)
         return (1.0f + 0.0f * I);  // +1 + 0j
       else if (symbol == 1)
         return (-1.0f + 0.0f * I); // -1 + 0j
       else 
         return 0.0f; // invalid point
-
+    }
     case MOD_QPSK:
+    {
       if (symbol > 3) return 0.0f;
 
       unsigned int i_bit = (symbol >> 1) & 1;
@@ -50,8 +52,9 @@ float complex mod_map(modulation_type_t type, unsigned int symbol)
       else if (q_bit == 1) q_val = -1.0f;
 
       return (i_val + q_val * I) * INV_SQRT2;
-
+    }
     case MOD_QAM16:
+    {
       if (symbol > 15) return 0.0f + 0.0f * I;
 
       /* Gray-coded 2-bit PAM levels: 00->+3, 01->+1, 11->-1, 10->-3 */
@@ -63,9 +66,9 @@ float complex mod_map(modulation_type_t type, unsigned int symbol)
 
     default:
       return 0.0f + 0.0 * I;
+    }
   }
 }
-
 
 /*
 int mod_demap(modulation_type_t type, float complex rx)
