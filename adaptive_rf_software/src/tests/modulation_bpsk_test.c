@@ -2,32 +2,24 @@
 #include <stdio.h>
 #include <math.h>
 
+#define NBITS (sizeof(bits) / sizeof(bits[0]))
+
 int main(void)
 {
 
-  float complex x = mod_map(MOD_BPSK, 0);
-  float complex y = mod_map(MOD_BPSK, 1);
+  const uint8_t bits[] = {0, 2, 0, 1, 1, 0, 1, 0};
+  const size_t nbits = sizeof(bits) / sizeof(bits[0]);
   
-  printf ("----------- BPSK -----------\n\n");
-  printf ("symbol 0 -> %f %f \n", crealf(x), cimagf(x));
-  printf ("symbol 1 -> %f %f \n\n", crealf(y), cimagf(y));
+  float complex symbols[NBITS];
 
-  float complex z = mod_map(MOD_QPSK, 0);
-  float complex a = mod_map(MOD_QPSK, 1);
-  float complex b = mod_map(MOD_QPSK, 2);
-  float complex c = mod_map(MOD_QPSK, 3);
- 
-  printf ("----------- QPSK -----------\n\n");
-  printf ("symbol 0 -> %f %f \n", crealf(z), cimagf(z));
-  printf ("symbol 1 -> %f %f \n", crealf(a), cimagf(a));
-  printf ("symbol 2 -> %f %f \n", crealf(b), cimagf(b));
-  printf ("symbol 3 -> %f %f \n\n", crealf(c), cimagf(c));
-
-  printf ("----------- QAM16 -----------\n\n");
-  for (int i = 0; i < 16; i++) {
-    float complex qam16_symbol = mod_map(MOD_QAM16, i);
-    printf("symbol %d -> %f %f \n", i, crealf(qam16_symbol), cimagf(qam16_symbol));
+  int ret = bpsk_modulate(bits, nbits, symbols);  
+  if (ret != 0) {
+    printf("bpsk_modulate failed with error code: %d\n", ret);
+    return ret;
   }
-
+  for (size_t i = 0; i < nbits; i++)
+  {
+    printf("Bit %d -> Symbol: %f + %fi\n", bits[i], crealf(symbols[i]), cimagf(symbols[i]));
+  }
   return 0;
 }

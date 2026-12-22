@@ -70,27 +70,21 @@ float complex mod_map(modulation_type_t type, unsigned int symbol)
 }
 
 /*
-int mod_demap(modulation_type_t type, float complex rx)
-{
+int mod_demap(modulation_type_t type, float complex rx) {}
 
-}
+
+// CURRENTLY EACH MODULATION TYPE HAS ITS OWN MODULATE AND DEMODULATE FUNCTIONS, SO THESE ARE NOT USED. THEY ARE KEPT HERE FOR FUTURE USE.
 
 int modulate(
     const uint8_t *bits, 
     size_t nbits, 
-    float complex *symbols, modulation_type_t type)
-{
+    float complex *symbols, modulation_type_t type) {}
 
-// maybe add a modulation fucntion for each type, will be easier to manage a few specific fucntions than one big function with a switch statement
-
-}
 
 int demodulate(
     const float complex *symbols, 
     size_t nsymbols, 
-    uint8_t *bits, modulation_type_t type)
-{
+    uint8_t *bits, modulation_type_t type) {}
 
-}
 */
 

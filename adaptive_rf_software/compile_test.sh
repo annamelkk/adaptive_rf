@@ -10,6 +10,7 @@ mkdir -p build
 gcc -Wall -Wextra -std=gnu11 -Iinc \
     src/tests/modulation_bpsk_test.c \
     src/modulation/modulation.c \
+    src/modulation/bpsk.c \
     -o build/modulation_bpsk_test -lm
 
 # Run the resulting executable
