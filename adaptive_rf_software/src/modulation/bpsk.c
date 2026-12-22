@@ -9,12 +9,7 @@
         return 0.0f; // invalid point
 */
 
-float log_likelihood_ratio_bpsk(float complex rx)
-{
-    float gamma = 0.4f;
-    // For BPSK, the LLR is 2 * Re(rx), for BPSK with noise variance sigma^2, the LLR is (2 * Re(rx)) / sigma^2, gamma = 1/(2*sigma^2)
-    return -2.0f * crealf(rx) * gamma;
-}
+
 
 int bpsk_modulate(const uint8_t *bits, size_t nbits, float complex *symbols)
 {
@@ -41,6 +36,13 @@ int bpsk_demodulate(const float complex *symbols, size_t nsymbols, uint8_t *bits
         else return -2;
     }
     return 0; 
+}
+
+float log_likelihood_ratio_bpsk(float complex rx)
+{
+    float gamma = 0.4f;
+    // For BPSK, the LLR is 2 * Re(rx), for BPSK with noise variance sigma^2, the LLR is (2 * Re(rx)) / sigma^2, gamma = 1/(2*sigma^2)
+    return -2.0f * crealf(rx) * gamma;
 }
 
 int bpsk_soft_demodulate(const float complex *symbols, size_t nsymbols, uint8_t *soft_bits)
