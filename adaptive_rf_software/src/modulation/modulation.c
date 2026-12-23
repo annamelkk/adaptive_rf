@@ -1,24 +1,26 @@
 #include "modulation.h"
-#include <complex.h>
-#include <math.h>
-#include <stdint.h>
-#include <stddef.h>
 
 #define INV_SQRT2 0.70710678118654752440f
 #define INV_SQRT10 0.31622776601683793320f
+
+static const float qam16_level[4] = { 3.0f, 1.0f, -3.0f, -1.0f };
+
+static unsigned int qam16_axis_demap(float x)
+{
+  if (x > 2.0f) return 0; // +3 is 00
+  if (x > 0.0f) return 1; // +1 is 01
+  if (x > -2.0f) return 3; // -1 is 11
+  return 2; // -3 is 10
+}
 
 int mod_bits_per_symbol(modulation_type_t type)
 {
   switch (type)
   {
-    case MOD_BPSK:
-      return 1;
-    case MOD_QPSK:
-      return 2;
-    case MOD_QAM16:
-      return 4;
-    default:
-      return -1;
+    case MOD_BPSK: return 1;
+    case MOD_QPSK: return 2;
+    case MOD_QAM16: return 4;
+    default: return -1;
   }
 }
 
@@ -56,7 +58,6 @@ float complex mod_map(modulation_type_t type, unsigned int symbol)
     {
       if (symbol > 15) return 0.0f + 0.0f * I;
 
-      /* Gray-coded 2-bit PAM levels: 00->+3, 01->+1, 11->-1, 10->-3 */
       static const float pam4[4] = { 3.0f, 1.0f, -3.0f, -1.0f };
       float i_val = pam4[(symbol >> 2) & 0x3u];
       float q_val = pam4[symbol & 0x3u];
@@ -69,22 +70,81 @@ float complex mod_map(modulation_type_t type, unsigned int symbol)
   }
 }
 
-/*
-int mod_demap(modulation_type_t type, float complex rx) {}
+
+int mod_demap(modulation_type_t type, float complex rx)
+{
+  float real = crealf(rx);
+  float imag = cimagf(rx);
+
+  switch (type)
+  {
+    case MOD_BPSK:
+    {
+      if (real > 0.0f) return 0;
+      else return 1;
+    }
+    case MOD_QPSK:
+    {
+      int i_bit, q_bit;
+      if (real > 0.0f) i_bit = 0;
+      else i_bit = 1;
+      if (imag > 0.0f) q_bit = 0;
+      else q_bit = 1;
+    }
+    case MOD_QAM16:
+    {
+      unsigned int i_bits = qam16_axis_demap(real);
+      unsigned int q_bits = qam16_axis_demap(imag);
+
+      return (i_bits << 2) | q_bits;
+    }
+    default:
+      return -1;
+  }
+}
 
 
-// CURRENTLY EACH MODULATION TYPE HAS ITS OWN MODULATE AND DEMODULATE FUNCTIONS, SO THESE ARE NOT USED. THEY ARE KEPT HERE FOR FUTURE USE.
 
-int modulate(
-    const uint8_t *bits, 
-    size_t nbits, 
-    float complex *symbols, modulation_type_t type) {}
+int modulate(const uint8_t *bits, size_t nbits, 
+    float complex *symbols, modulation_type_t type)
+{
+  int k = mod_bits_per_symbol(type);
+  if (k < 0 || bits == NULL || symbols == NULL) return -1;
+  if (nbits % k != 0) return -1;
+
+  size_t nsymbols = nbits / k;
+
+  for (size_t s = 0; s < nsymbols; s++)
+  {
+    unsigned int index = 0;
+    for (int b = 0; b < k; b++)
+    {
+      index |= (bits[s * k + b] & 1) << (k - 1 - b);
+    }
+    symbols[s] = mod_map(type, index);
+  }
+  return (int)nsymbols;
+
+}
 
 
-int demodulate(
-    const float complex *symbols, 
-    size_t nsymbols, 
-    uint8_t *bits, modulation_type_t type) {}
+int demodulate(const float complex *symbols, size_t nsymbols, 
+    uint8_t *bits, modulation_type_t type)
+{
+  int k = mod_bits_per_symbol(type);
+  if (k < 0 || bits == NULL || symbols == NULL) return -1;
 
-*/
+  for (size_t s = 0; s < nsymbols; s++)
+  {
+    unsigned int index = mod_demap(type, symbols[s]);
+    if (index < 0) return -1;
+    for (int b = 0; b < k; b++)
+    {
+      bits[s * (size_t)k + (size_t)(b)] = (uint8_t)(((unsigned int)index >> (k - 1 - b)) & 1u);
+    }
+  }
+  return (int)nsymbols;
+}
+
+
 
