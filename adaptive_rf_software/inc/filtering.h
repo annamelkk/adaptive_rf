@@ -5,13 +5,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-// Design root-Nyquist raised-cosine filter
-//  k      : samples/symbol
-//  m      : symbol delay
-//  beta   : rolloff factor (0 < beta <= 1)
-//  dt     : fractional sample delay
-//  h      : output coefficient buffer (length: 2*k*m+1)
-int rrcos(unsigned int k, unsigned int m, float beta, float dt, float complex *h);
-
+size_t rrc_num_taps(unsigned int span, unsigned int sps);   // span*sps + 1
+int    rrc_design(float beta, unsigned int span, unsigned int sps, float *h);
 
 #endif

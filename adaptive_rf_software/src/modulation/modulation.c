@@ -136,7 +136,7 @@ int demodulate(const float complex *symbols, size_t nsymbols,
 
   for (size_t s = 0; s < nsymbols; s++)
   {
-    unsigned int index = mod_demap(type, symbols[s]);
+    int index = mod_demap(type, symbols[s]);
     if (index < 0) return -1;
     for (int b = 0; b < k; b++)
     {
