@@ -80,10 +80,8 @@ static unsigned char quantize_llr(float llr)
     return (uint8_t)(value + 0.5f);
 }
 
-int qpsk_soft_demodulate(const float complex *symbols,
-                         size_t nsymbols,
-                         uint8_t *bits,
-                         uint8_t *soft_bits)
+int qpsk_soft_demodulate(const float complex *symbols, size_t nsymbols, 
+                          uint8_t *bits, uint8_t *soft_bits)
 {
     if (symbols == NULL || bits == NULL || soft_bits == NULL) return -1;
 
