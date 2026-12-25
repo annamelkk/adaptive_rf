@@ -5,4 +5,7 @@
 #include <stdint.h>
 #include <complex.h>
 
+// define evm snr per ber here
+
+
 #endif

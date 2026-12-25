@@ -9,8 +9,6 @@
         return 0.0f; // invalid point
 */
 
-
-
 int bpsk_modulate(const uint8_t *bits, size_t nbits, float complex *symbols)
 {
     if (bits == NULL || symbols == NULL) return -1;

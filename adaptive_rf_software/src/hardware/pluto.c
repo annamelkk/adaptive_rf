@@ -157,6 +157,11 @@ int pluto_set_tx(pluto_t *pluto, const pluto_tx_config_t *config)
 
 // streaming
 
+/* IIO buffer allocates memory for continous data transfer for input (ADC)
+ * and output (DAC). Buffers collect batches of samples for tranfering data.
+ * Yhis helps to avoid CPU overhead.
+  */
+
 // create RX buffer
 int pluto_create_rx_buffer(pluto_t *pluto, size_t samples_count)
 {
@@ -177,7 +182,6 @@ int pluto_create_rx_buffer(pluto_t *pluto, size_t samples_count)
 
   return 0;
 }
-
 
 // create TX buffer
 int pluto_create_tx_buffer(pluto_t *pluto, size_t samples_count, bool cyclic)
@@ -206,10 +210,10 @@ int pluto_receive(pluto_t *pluto, float complex *samples, size_t count)
 {
   if (!pluto || !pluto->rx_buffer || !samples || count != pluto->rx_samples) return -1;
 
-  ssize_t bytes = iio_buffer_refill(pluto->rx_buffer);
+  ssize_t bytes = iio_buffer_refill(pluto->rx_buffer); // fetches samples from hardware to destinaiton
   if (bytes < 0) return (int)bytes;
 
-  const int16_t *raw = iio_buffer_first(pluto->rx_buffer, pluto->rx_i);
+  const int16_t *raw = iio_buffer_first(pluto->rx_buffer, pluto->rx_i); // frist sample of the channel
   for (size_t n = 0; n < count; n++)
     samples[n] = (raw[2*n] + I * raw[2*n + 1]) / RX_FULL_SCALE;
 

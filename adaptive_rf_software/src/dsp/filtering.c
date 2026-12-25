@@ -2,13 +2,16 @@
 
 #define PI 3.14159265358979323846
 
+// Root raised cosine filter
+
 size_t rrc_num_taps(unsigned int span, unsigned int sps)
 {
-    return (size_t)(span*sps + 1); // span*sps must be even, so +1 makes it odd
+    return (size_t)(span*sps + 1); // the filter needs a single center tap and equal numbers of taps on each side,
+                                    // so the total must be odd, and span*sps must be even
 }
 
 int rrc_design(double beta, unsigned int span, unsigned int sps, float *h)
-{
+{The filter needs a single center tap and equal numbers of taps on each side, so the total must be odd
   if (h == NULL) return -1; // pointer check
   if (!(beta > 0.0 && beta <= 1.0)) return -1; // beta must be in (0, 1]
   if (sps < 1 || span < 1 || (span*sps)%2 ) return -1; // sps and span must be positive, and span*sps must be even
@@ -36,9 +39,14 @@ int rrc_design(double beta, unsigned int span, unsigned int sps, float *h)
     h[i] = v; 
     energy += v * v;
   }
-  
+
   double norm = sqrt(energy);
-  
+
   for (size_t i = 0; i < n; i++) h[i] = h[i] / norm;
   return (int)n;
 }
+
+
+// Whitening filter
+
+
