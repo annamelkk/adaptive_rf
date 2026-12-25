@@ -26,8 +26,7 @@
 #define DELAY         ((NTAPS - 1) / 2)   // filter group delay in samples
 #define BETA          0.35f         // RRC roll-off
 #define BUFS_PER_MOD  1000          // buffers sent before switching (~1.6 s each)
-// Unit-energy RRC taps give an RMS of about 0.5 here, the same level as the old
-// unshaped version (symbols x 0.5). Peaks are higher, pluto_transmit clips at 2.0.
+
 #define AMPLITUDE     1.0f
 #define PLOT_EVERY    80           // plot one buffer out of this many (~0.25 s)
 #define PLOT_SYMBOLS  256           // symbols drawn in the constellation per update

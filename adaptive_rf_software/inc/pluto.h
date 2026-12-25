@@ -6,7 +6,7 @@
 #include <complex.h>
 #include <stdbool.h>
 
-/// implementation is hidden in pluto.c 
+// implementation is hidden in pluto.c 
 typedef struct pluto pluto_t;
 
 typedef struct {
@@ -25,7 +25,14 @@ typedef struct {
 
 
 // coonnection and initialization
+
+/* Create a new Pluto context and connect to the device at the given URI.
+* *pluto    : a pointer to a pointer to a pluto_t structure
+*  *uri      : a pointer to a string containing the URI
+*/
 int pluto_create_context(pluto_t **pluto, const char *uri);
+
+
 int pluto_find_devices(pluto_t *pluto);
 
 // configuration
@@ -36,17 +43,14 @@ int pluto_set_tx(pluto_t *pluto, const pluto_tx_config_t *config);
 int pluto_create_rx_buffer(pluto_t *pluto, size_t samples);
 int pluto_create_tx_buffer(pluto_t *pluto, size_t samples, bool cyclic);
 
-int pluto_receive(
-    pluto_t *pluto,
-    float complex *samples,
-    size_t count
-);
+/* Receive samples from the Pluto device into the provided buffer.
+*  *samples  : a pointer to a buffer of complex float samples
+*   count    : the number of samples to receive
+*/
+int pluto_receive(pluto_t *pluto, float complex *samples, size_t count);
 
-int pluto_transmit(
-    pluto_t *pluto,
-    const float complex *samples,
-    size_t count
-);
+// Transmit samples from the provided buffer to the Pluto device.
+int pluto_transmit(pluto_t *pluto, const float complex *samples, size_t count);
 
 // cleanup
 void pluto_destroy(pluto_t *pluto);
