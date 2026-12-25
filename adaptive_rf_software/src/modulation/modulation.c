@@ -58,9 +58,8 @@ float complex mod_map(modulation_type_t type, unsigned int symbol)
     {
       if (symbol > 15) return 0.0f + 0.0f * I;
 
-      static const float pam4[4] = { 3.0f, 1.0f, -3.0f, -1.0f };
-      float i_val = pam4[(symbol >> 2) & 0x3u];
-      float q_val = pam4[symbol & 0x3u];
+      float i_val = qam16_level[(symbol >> 2) & 0x3u];
+      float q_val = qam16_level[symbol & 0x3u];
 
       return (i_val + q_val * I) * INV_SQRT10;
 
@@ -85,16 +84,18 @@ int mod_demap(modulation_type_t type, float complex rx)
     }
     case MOD_QPSK:
     {
-      int i_bit, q_bit;
+      int i_bit; int q_bit;
       if (real > 0.0f) i_bit = 0;
       else i_bit = 1;
       if (imag > 0.0f) q_bit = 0;
       else q_bit = 1;
+
+      return (i_bit << 1) | q_bit;
     }
     case MOD_QAM16:
     {
-      unsigned int i_bits = qam16_axis_demap(real);
-      unsigned int q_bits = qam16_axis_demap(imag);
+      unsigned int i_bits = qam16_axis_demap(real / INV_SQRT10);
+      unsigned int q_bits = qam16_axis_demap(imag / INV_SQRT10);
 
       return (i_bits << 2) | q_bits;
     }
