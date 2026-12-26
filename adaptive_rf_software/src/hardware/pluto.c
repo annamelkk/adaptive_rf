@@ -88,8 +88,8 @@ int pluto_set_rx(pluto_t *pluto, const pluto_rx_config_t *config)
 {
   if (!pluto || !pluto->ctx || !config) return -1;
 
-  struct iio_channel *phy_rx = iio_device_find_channel(pluto->phy, "voltage0", false); // input
-  struct iio_channel *lo_rx = iio_device_find_channel(pluto->phy, "altvoltage0", true);
+  struct iio_channel *phy_rx = iio_device_find_channel(pluto->phy, "voltage0", false); // input channel
+  struct iio_channel *lo_rx = iio_device_find_channel(pluto->phy, "altvoltage0", true); // output channel for LO frequency
 
   if (!phy_rx || !lo_rx) 
   {
@@ -97,6 +97,7 @@ int pluto_set_rx(pluto_t *pluto, const pluto_rx_config_t *config)
     return -1;
   }
 
+  // set the sample rate, bandwidth, gain, and LO frequency for RX
   if (iio_channel_attr_write_longlong(
     phy_rx, "sampling_frequency", config->sample_rate) < 0) return -1;
 
@@ -111,6 +112,7 @@ int pluto_set_rx(pluto_t *pluto, const pluto_rx_config_t *config)
   
   if (iio_channel_attr_write_longlong(lo_rx, "frequency", config->lo_hz) < 0) return -1;
 
+  // find the RX channels for I and Q
   pluto->rx_i = iio_device_find_channel(pluto->rx_device, "voltage0", false);
   pluto->rx_q = iio_device_find_channel(pluto->rx_device, "voltage1", false);
 
@@ -145,6 +147,7 @@ int pluto_set_tx(pluto_t *pluto, const pluto_tx_config_t *config)
   if (iio_channel_attr_write_longlong(
     lo_tx, "frequency", config->lo_hz) < 0) return -1;
 
+  // find the TX channels for I and Q
   pluto->tx_i = iio_device_find_channel(pluto->tx_device, "voltage0", true);
   pluto->tx_q = iio_device_find_channel(pluto->tx_device, "voltage1", true);
 
@@ -170,6 +173,7 @@ int pluto_create_rx_buffer(pluto_t *pluto, size_t samples_count)
   iio_channel_enable(pluto->rx_i);
   iio_channel_enable(pluto->rx_q);
 
+  // create a non-cyclic buffer for RX samples
   pluto->rx_buffer = iio_device_create_buffer(pluto->rx_device, samples_count, false);
 
   if (!pluto->rx_buffer)
@@ -191,6 +195,7 @@ int pluto_create_tx_buffer(pluto_t *pluto, size_t samples_count, bool cyclic)
   iio_channel_enable(pluto->tx_i);
   iio_channel_enable(pluto->tx_q);
 
+  // create a buffer for TX samples, cyclic or non-cyclic
   pluto->tx_buffer = iio_device_create_buffer(pluto->tx_device, samples_count, cyclic);
 
   if (!pluto->tx_buffer)
@@ -232,6 +237,8 @@ int pluto_transmit(pluto_t *pluto, const float complex *samples, size_t count)
 {
   if (!pluto || !pluto->tx_buffer || !samples || count != pluto->tx_samples) return -1;
 
+  // starting from the first sample of the TX buffer, 
+  // convert float complex samples to int16_t and store in buffer
   int16_t *raw = iio_buffer_first(pluto->tx_buffer, pluto->tx_i);
   for (size_t n= 0; n < count; n++)
   {

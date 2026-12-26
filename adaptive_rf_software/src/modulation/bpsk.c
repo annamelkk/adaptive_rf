@@ -39,7 +39,8 @@ int bpsk_demodulate(const float complex *symbols, size_t nsymbols, uint8_t *bits
 float log_likelihood_ratio_bpsk(float complex rx)
 {
     float gamma = 0.4f;
-    // For BPSK, the LLR is 2 * Re(rx), for BPSK with noise variance sigma^2, the LLR is (2 * Re(rx)) / sigma^2, gamma = 1/(2*sigma^2)
+    // For BPSK, the LLR is 2 * Re(rx), for BPSK with noise variance sigma^2,
+    // the LLR is (2 * Re(rx)) / sigma^2, gamma = 1/(2*sigma^2)
     return -2.0f * crealf(rx) * gamma;
 }
 
